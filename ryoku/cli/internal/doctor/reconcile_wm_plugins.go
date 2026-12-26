@@ -58,6 +58,7 @@ func parseWmPluginRoster(out []byte) wmPluginState {
 			Current     bool   `json:"current"`
 			Status      string `json:"status"`
 			Rebuildable bool   `json:"rebuildable"`
+			Repair      *bool  `json:"repair"`
 		} `json:"plugins"`
 	}
 	if json.Unmarshal(out, &roster) != nil {
@@ -70,9 +71,13 @@ func parseWmPluginRoster(out []byte) wmPluginState {
 			continue
 		}
 		s.enabled++
-		if p.Installed && !p.Current && p.Rebuildable {
+		needsRepair := p.Installed && !p.Current && p.Rebuildable
+		if p.Repair != nil {
+			needsRepair = *p.Repair
+		}
+		if needsRepair {
 			s.stale = append(s.stale, p.ID)
-		} else if p.Installed && p.Status == "stale" {
+		} else if p.Installed && p.Status == "stale" && p.Repair == nil {
 			s.mismatch = append(s.mismatch, p.ID)
 		}
 	}
